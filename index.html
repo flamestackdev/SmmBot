@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>SMM Panel</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    --bg:#0a0d1c;
+    --bg-soft:#10152b;
+    --card:#141a33;
+    --card2:#181f3d;
+    --line:#242c4d;
+    --text:#eef0fb;
+    --muted:#8890b5;
+    --violet1:#6c5cff;
+    --violet2:#8b5cf6;
+    --blue:#4f6bff;
+    --cyan:#35c9e8;
+    --green:#3ddc97;
+    --red:#ff5c72;
+    --gold:#ffc35c;
+    --radius:20px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding-bottom:92px;
+    min-height:100vh;
+  }
+  .wrap{max-width:520px;margin:0 auto;padding:16px 16px 8px;}
+
+  /* HEADER */
+  .header{display:flex;align-items:center;gap:12px;margin-bottom:16px;}
+  .avatar{
+    width:46px;height:46px;border-radius:50%;
+    background:linear-gradient(145deg,var(--violet1),var(--blue));
+    display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:16px;letter-spacing:1px;color:#fff;
+    flex-shrink:0;
+  }
+  .header .titles{line-height:1.25;}
+  .header .titles .h1{font-size:15px;font-weight:700;}
+  .header .titles .h2{font-size:12.5px;color:var(--muted);}
+  .header .pulse{
+    margin-left:auto;width:9px;height:9px;border-radius:50%;
+    background:var(--green); box-shadow:0 0 0 4px rgba(61,220,151,.18);
+  }
+
+  /* BALANCE CARD */
+  .balance-card{
+    position:relative;overflow:hidden;
+    background:linear-gradient(135deg,#5b4bff 0%, #7b5cff 45%, #3aa6ff 100%);
+    border-radius:26px;padding:22px 20px 20px;
+    box-shadow:0 18px 40px -14px rgba(91,75,255,.55);
+    margin-bottom:18px;
+  }
+  .balance-card::before{
+    content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;
+    background:radial-gradient(circle,rgba(255,255,255,.18),transparent 70%);
+  }
+  .balance-card::after{
+    content:"";position:absolute;left:-30px;bottom:-50px;width:140px;height:140px;
+    background:radial-gradient(circle,rgba(255,255,255,.12),transparent 70%);
+  }
+  .balance-label{font-size:12.5px;color:rgba(255,255,255,.78);font-weight:600;position:relative;z-index:1;}
+  .balance-amount{font-size:34px;font-weight:800;margin-top:4px;position:relative;z-index:1;letter-spacing:.3px;}
+  .balance-amount span{font-size:16px;font-weight:600;opacity:.85;margin-left:4px;}
+  .balance-actions{display:flex;gap:10px;margin-top:18px;position:relative;z-index:1;}
+  .bmini{
+    flex:1;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.25);
+    border-radius:16px;padding:11px 6px;text-align:center;color:#fff;
+    font-size:12.5px;font-weight:600;cursor:pointer;backdrop-filter:blur(6px);
+    display:flex;flex-direction:column;align-items:center;gap:4px;
+  }
+  .bmini .ic{font-size:17px;}
+  .bmini:active{background:rgba(255,255,255,.28);}
+
+  /* SEGMENT TOGGLE */
+  .segment{
+    display:flex;background:var(--card);border:1px solid var(--line);
+    border-radius:18px;padding:5px;margin-bottom:18px;
+  }
+  .segment button{
+    flex:1;border:none;background:transparent;color:var(--muted);
+    padding:11px 8px;border-radius:14px;font-size:13.5px;font-weight:700;
+    cursor:pointer;transition:.15s;
+  }
+  .segment button.active{
+    background:linear-gradient(135deg,var(--violet1),var(--blue));color:#fff;
+  }
+
+  /* SECTIONS */
+  .section{display:none;}
+  .section.active{display:block; animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+  .block-title{font-size:15px;font-weight:800;margin:6px 2px 12px;display:flex;align-items:center;gap:8px;}
+  .block-sub{font-size:12.5px;color:var(--muted);margin:-8px 2px 14px;}
+
+  /* HOME TAB */
+  .hero{
+    background:linear-gradient(160deg,var(--card2),var(--card));
+    border:1px solid var(--line);border-radius:24px;padding:22px 20px;margin-bottom:16px;
+    position:relative;overflow:hidden;
+  }
+  .hero .tag{
+    display:inline-block;font-size:11px;font-weight:700;color:var(--gold);
+    background:rgba(255,195,92,.12);border:1px solid rgba(255,195,92,.3);
+    padding:4px 10px;border-radius:20px;margin-bottom:10px;
+  }
+  .hero h1{font-size:21px;margin:0 0 8px;font-weight:800;line-height:1.3;}
+  .hero p{font-size:13.5px;color:var(--muted);margin:0;line-height:1.55;}
+
+  .feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;}
+  .feature{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:16px 14px;
+  }
+  .feature .fic{
+    width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+    font-size:18px;margin-bottom:10px;
+  }
+  .feature .ft{font-size:13.5px;font-weight:700;margin-bottom:4px;}
+  .feature .fd{font-size:11.5px;color:var(--muted);line-height:1.4;}
+
+  .step-row{
+    display:flex;gap:12px;align-items:flex-start;background:var(--card);
+    border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;
+  }
+  .step-num{
+    width:28px;height:28px;border-radius:50%;flex-shrink:0;
+    background:linear-gradient(135deg,var(--violet1),var(--cyan));
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;
+  }
+  .step-row .st{font-size:13px;font-weight:700;margin-bottom:2px;}
+  .step-row .sd{font-size:12px;color:var(--muted);line-height:1.4;}
+
+  /* SERVICES TAB */
+  .cat-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;}
+  .cat-card{
+    background:var(--card);border:1px solid var(--line);border-radius:18px;
+    padding:16px 6px 12px;text-align:center;cursor:pointer;transition:.15s;
+  }
+  .cat-card:active{transform:scale(.96);background:var(--card2);}
+  .cat-card .ci{font-size:26px;margin-bottom:8px;}
+  .cat-card .cn{font-size:12px;font-weight:700;}
+
+  .country-grid{display:flex;flex-direction:column;gap:10px;}
+  .country-card{
+    display:flex;align-items:center;gap:12px;background:var(--card);
+    border:1px solid var(--line);border-radius:18px;padding:13px 14px;cursor:pointer;
+  }
+  .country-card:active{background:var(--card2);}
+  .country-card .flag{font-size:26px;}
+  .country-card .cinfo{flex:1;}
+  .country-card .cname{font-size:14px;font-weight:700;}
+  .country-card .cavail{font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .country-card .cprice{font-size:13.5px;font-weight:800;color:var(--gold);white-space:nowrap;}
+
+  .service-list{display:flex;flex-direction:column;gap:10px;}
+  .service-row{
+    display:flex;align-items:center;justify-content:space-between;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:14px 16px;cursor:pointer;
+  }
+  .service-row:active{background:var(--card2);}
+  .service-row .sn{font-size:13.5px;font-weight:700;}
+  .service-row .sp{font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .service-row .chevron{color:var(--muted);font-size:16px;}
+
+  .back-btn{
+    display:inline-flex;align-items:center;gap:6px;color:var(--muted);
+    font-size:13px;font-weight:600;margin-bottom:14px;cursor:pointer;
+  }
+
+  .order-panel{
+    background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;
+  }
+  .order-panel .op-title{font-size:15px;font-weight:800;margin-bottom:4px;}
+  .order-panel .op-sub{font-size:12px;color:var(--muted);margin-bottom:16px;}
+  .field-label{font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:600;}
+  .qty-input{
+    width:100%;background:var(--bg-soft);border:1px solid var(--line);color:var(--text);
+    border-radius:14px;padding:13px 14px;font-size:15px;font-weight:700;margin-bottom:14px;
+  }
+  .qty-input:focus{outline:none;border-color:var(--violet1);}
+  .price-row{
+    display:flex;justify-content:space-between;align-items:center;
+    background:var(--bg-soft);border-radius:14px;padding:14px 16px;margin-bottom:16px;
+  }
+  .price-row .pl{font-size:12.5px;color:var(--muted);}
+  .price-row .pv{font-size:19px;font-weight:800;color:var(--gold);}
+
+  .primary-btn{
+    width:100%;border:none;border-radius:16px;padding:15px;
+    background:linear-gradient(135deg,var(--violet1),var(--blue));
+    color:#fff;font-size:14.5px;font-weight:800;cursor:pointer;
+  }
+  .primary-btn:active{filter:brightness(.9);}
+  .primary-btn:disabled{opacity:.5;}
+  .secondary-btn{
+    width:100%;border:1px solid var(--line);border-radius:16px;padding:14px;
+    background:transparent;color:var(--text);font-size:13.5px;font-weight:700;cursor:pointer;margin-top:10px;
+  }
+
+  .hint-box{
+    background:rgba(255,92,114,.1);border:1px solid rgba(255,92,114,.3);
+    color:#ff9aa8;border-radius:12px;padding:10px 12px;font-size:12px;margin-top:10px;
+    display:none;
+  }
+
+  /* PROFILE TAB */
+  .profile-card{
+    background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px;
+  }
+  .profile-row{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
+  .profile-row:last-child{border-bottom:none;}
+  .profile-row .pk{color:var(--muted);}
+  .profile-row .pv{font-weight:700;}
+
+  /* BOTTOM NAV */
+  .bottomnav{
+    position:fixed;left:0;right:0;bottom:0;
+    background:rgba(10,13,28,.92); backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+    display:flex;justify-content:center;
+    padding-bottom:env(safe-area-inset-bottom);
+    z-index:50;
+  }
+  .bottomnav-inner{display:flex;width:100%;max-width:520px;}
+  .navbtn{
+    flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;
+    padding:12px 0 10px;background:none;border:none;color:var(--muted);
+    font-size:11px;font-weight:700;cursor:pointer;
+  }
+  .navbtn .nic{font-size:20px;}
+  .navbtn.active{color:var(--text);}
+  .navbtn.active .nic{filter:drop-shadow(0 0 10px rgba(108,92,255,.6));}
+
+  .empty-note{text-align:center;color:var(--muted);font-size:12.5px;padding:30px 10px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="header">
+    <div class="avatar" id="avatarInit">SM</div>
+    <div class="titles">
+      <div class="h1">SMM &amp; Raqamlar</div>
+      <div class="h2" id="uidLabel">ID: —</div>
+    </div>
+    <div class="pulse"></div>
+  </div>
+
+  <div class="balance-card">
+    <div class="balance-label">Balans</div>
+    <div class="balance-amount" id="balanceAmount">0<span>so'm</span></div>
+    <div class="balance-actions">
+      <div class="bmini" onclick="actionTopup()"><div class="ic">💳</div>Hisobni to'ldirish</div>
+      <div class="bmini" onclick="actionRefresh()"><div class="ic">🔄</div>Yangilash</div>
+      <div class="bmini" onclick="goTab(1)"><div class="ic">🛍</div>Xizmatlar</div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 1: ASOSIY ================= -->
+  <div class="section active" id="tab-0">
+    <div class="hero">
+      <div class="tag">✨ AVTOMATIK XIZMAT</div>
+      <h1>Ijtimoiy tarmoq va raqamlar — bir botda</h1>
+      <p>Bu bot orqali Instagram, Telegram, TikTok, YouTube va Facebook uchun obunachi,
+      layk, ko'rish va kommentlar buyurtma qilasiz, shuningdek turli davlatlarning
+      virtual raqamlarini ijaraga olib SMS-kod qabul qilasiz. Barcha to'lovlar
+      ichki balans orqali amalga oshiriladi — tez, oddiy va xavfsiz.</p>
+    </div>
+
+    <div class="block-title">⚡️ Bot nima qila oladi</div>
+    <div class="feature-grid">
+      <div class="feature">
+        <div class="fic" style="background:rgba(108,92,255,.15);color:#8b7dff;">📈</div>
+        <div class="ft">SMM xizmatlar</div>
+        <div class="fd">5 ta platforma uchun obunachi, layk, ko'rish, komment</div>
+      </div>
+      <div class="feature">
+        <div class="fic" style="background:rgba(53,201,232,.15);color:#35c9e8;">📱</div>
+        <div class="ft">Virtual raqamlar</div>
+        <div class="fd">7 davlat, SMS-kod bevosita botga keladi</div>
+      </div>
+      <div class="feature">
+        <div class="fic" style="background:rgba(61,220,151,.15);color:#3ddc97;">💳</div>
+        <div class="ft">Oson to'ldirish</div>
+        <div class="fd">Kartaga o'tkazib, chek skrinshotini yuborasiz</div>
+      </div>
+      <div class="feature">
+        <div class="fic" style="background:rgba(255,195,92,.15);color:#ffc35c;">⚡️</div>
+        <div class="ft">Tezkor ishlash</div>
+        <div class="fd">Buyurtmalar avtomatik ravishda ishga tushadi</div>
+      </div>
+    </div>
+
+    <div class="block-title">🧭 Qanday ishlaydi</div>
+    <div class="step-row">
+      <div class="step-num">1</div>
+      <div><div class="st">Hisobni to'ldiring</div><div class="sd">Balans bo'limidan summani tanlang, kartaga o'tkazib, chek rasmini yuboring.</div></div>
+    </div>
+    <div class="step-row">
+      <div class="step-num">2</div>
+      <div><div class="st">Xizmatni tanlang</div><div class="sd">Messenjer va kerakli xizmat turini (obunachi, layk va h.k.) tanlang.</div></div>
+    </div>
+    <div class="step-row">
+      <div class="step-num">3</div>
+      <div><div class="st">Buyurtma bering</div><div class="sd">Miqdorni kiriting, narx avtomatik hisoblanadi va balansdan yechiladi.</div></div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 2: XIZMATLAR ================= -->
+  <div class="section" id="tab-1">
+    <div class="segment">
+      <button class="active" id="segMessengers" onclick="switchServiceSeg('messengers')">📨 Messenjerlar</button>
+      <button id="segNumbers" onclick="switchServiceSeg('numbers')">📱 Raqamlar</button>
+    </div>
+
+    <div id="messengersView">
+      <div id="msgCategoryView">
+        <div class="block-title">Platformani tanlang</div>
+        <div class="cat-grid" id="messengerGrid"></div>
+      </div>
+      <div id="msgServiceView" style="display:none;">
+        <div class="back-btn" onclick="backToMessengers()">‹ Orqaga</div>
+        <div class="block-title" id="msgServiceTitle"></div>
+        <div class="service-list" id="serviceList"></div>
+      </div>
+      <div id="msgOrderView" style="display:none;">
+        <div class="back-btn" onclick="backToServiceList()">‹ Orqaga</div>
+        <div class="order-panel">
+          <div class="op-title" id="orderTitle"></div>
+          <div class="op-sub" id="orderSub"></div>
+          <div class="field-label">Miqdorni kiriting</div>
+          <input class="qty-input" id="qtyInput" type="number" inputmode="numeric" placeholder="Masalan: 100" oninput="recalcPrice()">
+          <div class="price-row">
+            <div class="pl">Umumiy narx</div>
+            <div class="pv" id="calcPrice">0 so'm</div>
+          </div>
+          <div class="hint-box" id="qtyHint"></div>
+          <button class="primary-btn" id="orderBtn" onclick="submitSmmOrder()">🛒 Buyurtma berish</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="numbersView" style="display:none;">
+      <div id="numCountryView">
+        <div class="block-title">Davlatni tanlang</div>
+        <div class="country-grid" id="countryGrid"></div>
+      </div>
+      <div id="numOrderView" style="display:none;">
+        <div class="back-btn" onclick="backToCountries()">‹ Orqaga</div>
+        <div class="order-panel">
+          <div class="op-title" id="numOrderTitle"></div>
+          <div class="op-sub">SMS-kod xarid qilingandan so'ng bevosita botga keladi.</div>
+          <div class="price-row">
+            <div class="pl">Narxi</div>
+            <div class="pv" id="numOrderPrice">0 so'm</div>
+          </div>
+          <button class="primary-btn" id="numOrderBtn" onclick="submitNumberOrder()">📱 Buyurtma berish</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 3: SHAXSIY KABINET ================= -->
+  <div class="section" id="tab-2">
+    <div class="block-title">👤 Shaxsiy kabinet</div>
+    <div class="profile-card">
+      <div class="profile-row"><div class="pk">Foydalanuvchi ID</div><div class="pv" id="pkUid">—</div></div>
+      <div class="profile-row"><div class="pk">Balans</div><div class="pv" id="pkBalance">0 so'm</div></div>
+    </div>
+
+    <div class="block-title">💳 Hisobni to'ldirish</div>
+    <div class="profile-card">
+      <div class="block-sub" style="margin:0 0 14px;">To'lov qabul qilinadigan karta:</div>
+      <div class="profile-row"><div class="pk">Karta raqami</div><div class="pv" id="pkCard">—</div></div>
+      <div class="profile-row"><div class="pk">Karta egasi</div><div class="pv" id="pkOwner">—</div></div>
+      <button class="primary-btn" style="margin-top:14px;" onclick="actionTopup()">➕ Hisobni to'ldirish</button>
+    </div>
+
+    <div class="block-title">⚙️ Boshqa</div>
+    <div class="profile-card">
+      <button class="secondary-btn" onclick="actionRefresh()">🔄 Ma'lumotlarni yangilash</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="bottomnav">
+  <div class="bottomnav-inner">
+    <button class="navbtn active" id="nav-0" onclick="goTab(0)"><div class="nic">🏠</div>Asosiy</button>
+    <button class="navbtn" id="nav-1" onclick="goTab(1)"><div class="nic">🛍</div>Xizmatlar</button>
+    <button class="navbtn" id="nav-2" onclick="goTab(2)"><div class="nic">👤</div>Shaxsiy kabinet</button>
+  </div>
+</div>
+
+<script>
+const tg = window.Telegram ? window.Telegram.WebApp : null;
+if (tg) { tg.ready(); tg.expand(); }
+
+function parseAppData(){
+  try{
+    const qs = new URLSearchParams(window.location.search);
+    const raw = qs.get('data');
+    if(!raw) return null;
+    const bin = atob(raw.replace(/-/g,'+').replace(/_/g,'/'));
+    const bytes = new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++){ bytes[i] = bin.charCodeAt(i); }
+    const json = new TextDecoder('utf-8').decode(bytes);
+    return JSON.parse(json);
+  }catch(e){ console.error('parse error', e); return null; }
+}
+
+const FALLBACK = {
+  uid: 0, balance: 0,
+  services: {}, countries: {},
+  card_number: "—", card_owner: "—",
+  min_topup: 5000, max_topup: 5000000
+};
+
+const APP = parseAppData() || FALLBACK;
+
+function money(n){
+  n = Math.round(n||0);
+  return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
+}
+
+/* ---------- INIT HEADER / BALANCE / PROFILE ---------- */
+document.getElementById('uidLabel').textContent = "ID: " + APP.uid;
+document.getElementById('pkUid').textContent = APP.uid;
+document.getElementById('balanceAmount').innerHTML = money(APP.balance).replace(" so'm", "") + "<span>so'm</span>";
+document.getElementById('pkBalance').textContent = money(APP.balance);
+document.getElementById('pkCard').textContent = APP.card_number;
+document.getElementById('pkOwner').textContent = APP.card_owner;
+
+/* ---------- BOTTOM NAV ---------- */
+function goTab(i){
+  for(let k=0;k<3;k++){
+    document.getElementById('tab-'+k).classList.toggle('active', k===i);
+    document.getElementById('nav-'+k).classList.toggle('active', k===i);
+  }
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+
+/* ---------- SEND DATA TO BOT ---------- */
+function sendToBot(obj){
+  if(tg && tg.sendData){
+    tg.sendData(JSON.stringify(obj));
+  } else {
+    alert("Telegram ilovasi tashqarisida ishlamaydi.\n" + JSON.stringify(obj));
+  }
+}
+function actionTopup(){ sendToBot({type:"topup"}); }
+function actionRefresh(){ sendToBot({type:"refresh"}); }
+
+/* ================= XIZMATLAR: MESSENJERLAR ================= */
+let currentMessenger = null, currentService = null;
+
+function switchServiceSeg(which){
+  document.getElementById('segMessengers').classList.toggle('active', which==='messengers');
+  document.getElementById('segNumbers').classList.toggle('active', which==='numbers');
+  document.getElementById('messengersView').style.display = which==='messengers' ? 'block':'none';
+  document.getElementById('numbersView').style.display = which==='numbers' ? 'block':'none';
+}
+
+function renderMessengerGrid(){
+  const grid = document.getElementById('messengerGrid');
+  grid.innerHTML = '';
+  const keys = Object.keys(APP.services);
+  if(keys.length===0){ grid.innerHTML = '<div class="empty-note">Xizmatlar hozircha mavjud emas</div>'; return; }
+  keys.forEach(mk=>{
+    const m = APP.services[mk];
+    const el = document.createElement('div');
+    el.className = 'cat-card';
+    el.innerHTML = `<div class="ci">${m.icon}</div><div class="cn">${m.name}</div>`;
+    el.onclick = ()=> openMessenger(mk);
+    grid.appendChild(el);
+  });
+}
+
+function openMessenger(mk){
+  currentMessenger = mk;
+  const m = APP.services[mk];
+  document.getElementById('msgCategoryView').style.display='none';
+  document.getElementById('msgServiceView').style.display='block';
+  document.getElementById('msgOrderView').style.display='none';
+  document.getElementById('msgServiceTitle').textContent = m.icon + ' ' + m.name + ' xizmatlari';
+  const list = document.getElementById('serviceList');
+  list.innerHTML = '';
+  Object.keys(m.items).forEach(sk=>{
+    const s = m.items[sk];
+    const row = document.createElement('div');
+    row.className = 'service-row';
+    row.innerHTML = `<div><div class="sn">${s.name}</div><div class="sp">${money(s.price)} / 1000 dona</div></div><div class="chevron">›</div>`;
+    row.onclick = ()=> openOrderPanel(mk, sk);
+    list.appendChild(row);
+  });
+}
+
+function backToMessengers(){
+  document.getElementById('msgCategoryView').style.display='block';
+  document.getElementById('msgServiceView').style.display='none';
+  document.getElementById('msgOrderView').style.display='none';
+}
+function backToServiceList(){
+  document.getElementById('msgServiceView').style.display='block';
+  document.getElementById('msgOrderView').style.display='none';
+}
+
+function openOrderPanel(mk, sk){
+  currentMessenger = mk; currentService = sk;
+  const m = APP.services[mk], s = m.items[sk];
+  document.getElementById('msgServiceView').style.display='none';
+  document.getElementById('msgOrderView').style.display='block';
+  document.getElementById('orderTitle').textContent = `${m.icon} ${m.name} — ${s.name}`;
+  document.getElementById('orderSub').textContent = `Min: ${s.min} · Max: ${s.max} · Narx: ${money(s.price)} / 1000 dona`;
+  document.getElementById('qtyInput').value = '';
+  document.getElementById('calcPrice').textContent = '0 so\'m';
+  document.getElementById('qtyHint').style.display = 'none';
+  document.getElementById('orderBtn').disabled = false;
+}
+
+function recalcPrice(){
+  const s = APP.services[currentMessenger].items[currentService];
+  const qty = parseInt(document.getElementById('qtyInput').value || '0', 10);
+  const price = Math.ceil(s.price * qty / 1000);
+  document.getElementById('calcPrice').textContent = money(price);
+  const hint = document.getElementById('qtyHint');
+  if(qty>0 && (qty < s.min || qty > s.max)){
+    hint.style.display='block';
+    hint.textContent = `⚠️ Miqdor ${s.min} dan ${s.max} orasida bo'lishi kerak`;
+  } else {
+    hint.style.display='none';
+  }
+}
+
+function submitSmmOrder(){
+  const s = APP.services[currentMessenger].items[currentService];
+  const qty = parseInt(document.getElementById('qtyInput').value || '0', 10);
+  if(!qty || qty < s.min || qty > s.max){
+    const hint = document.getElementById('qtyHint');
+    hint.style.display='block';
+    hint.textContent = `⚠️ Miqdor ${s.min} dan ${s.max} orasida bo'lishi kerak`;
+    return;
+  }
+  const price = Math.ceil(s.price * qty / 1000);
+  if(price > APP.balance){
+    const hint = document.getElementById('qtyHint');
+    hint.style.display='block';
+    hint.textContent = `❌ Balansda mablag' yetarli emas (${money(APP.balance)}). Kerak: ${money(price)}`;
+    return;
+  }
+  sendToBot({type:"order_smm", messenger:currentMessenger, service:currentService, qty:qty, price:price});
+}
+
+/* ================= XIZMATLAR: RAQAMLAR ================= */
+let currentCountry = null;
+
+function renderCountryGrid(){
+  const grid = document.getElementById('countryGrid');
+  grid.innerHTML = '';
+  const keys = Object.keys(APP.countries);
+  if(keys.length===0){ grid.innerHTML = '<div class="empty-note">Raqamlar hozircha mavjud emas</div>'; return; }
+  keys.forEach(ck=>{
+    const c = APP.countries[ck];
+    const el = document.createElement('div');
+    el.className = 'country-card';
+    el.innerHTML = `<div class="flag">${c.flag}</div>
+      <div class="cinfo"><div class="cname">${c.name}</div><div class="cavail">Mavjud: ${c.available} dona</div></div>
+      <div class="cprice">${money(c.price)}</div>`;
+    el.onclick = ()=> openCountryOrder(ck);
+    grid.appendChild(el);
+  });
+}
+
+function openCountryOrder(ck){
+  currentCountry = ck;
+  const c = APP.countries[ck];
+  document.getElementById('numCountryView').style.display='none';
+  document.getElementById('numOrderView').style.display='block';
+  document.getElementById('numOrderTitle').textContent = `${c.flag} ${c.name}`;
+  document.getElementById('numOrderPrice').textContent = money(c.price);
+  const btn = document.getElementById('numOrderBtn');
+  btn.disabled = c.price > APP.balance;
+  btn.textContent = (c.price > APP.balance) ? "❌ Mablag' yetarli emas" : "📱 Buyurtma berish";
+}
+function backToCountries(){
+  document.getElementById('numCountryView').style.display='block';
+  document.getElementById('numOrderView').style.display='none';
+}
+function submitNumberOrder(){
+  const c = APP.countries[currentCountry];
+  if(c.price > APP.balance){ return; }
+  sendToBot({type:"order_number", country:currentCountry});
+}
+
+/* ---------- BOOT ---------- */
+renderMessengerGrid();
+renderCountryGrid();
+</script>
+</body>
+</html>
